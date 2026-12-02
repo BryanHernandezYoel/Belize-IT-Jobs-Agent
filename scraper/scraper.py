@@ -22,28 +22,28 @@ supabase: Client = create_client(os.environ["SUPABASE_URL"], os.environ["SUPABAS
 BREVO_API_KEY = os.environ["BREVO_API_KEY"]
 
 WEBSITE_URLS = [
-    ("Gov of Belize Public Service", "https://publicservice.gov.bz"),
-    ("Digi (BTL)", "https://livedigi.com"),
-    ("Belize Electricity Limited (BEL)", "https://bel.com.bz"),
-    ("Belize Bank", "https://belizebank.com"),
-    ("Heritage Bank Belize", "https://heritageibt.com"),
-    ("BWSL Belize", "https://bws.bz"),
-    ("Belize Career", "https://belizecareer.com"),
-    ("Belize JobHub Main", "https://belizejobhub.com"),
-    ("Smart Belize JobHub", "https://belizejobhub.comcompany/smart-belize-186"),
-    ("Transparent BPO Belize", "https://transparentbpo.com"),
-    ("Get on Board LATAM Dev", "https://getonbrd.com"),
-    ("Get on Board LATAM SysAdmin", "https://getonbrd.com"),
+    ("Gov of Belize Public Service", "https://publicservice.gov.bz" + "/vacancies"),
+    ("Digi (BTL)", "https://livedigi.com" + "/careers"),
+    ("Belize Electricity Limited (BEL)", "https://bel.com.bz" + "/Careers.aspx"),
+    ("Belize Bank", "https://belizebank.com" + "/careers/"),
+    ("Heritage Bank Belize", "https://heritageibt.com" + "/careers/"),
+    ("BWSL Belize", "https://bws.bz" + "/vacancies/"),
+    ("Belize JobHub Main", "https://belizejobhub.com" + "/jobs"),
+    ("Smart Belize JobHub", "https://belizejobhub.com" + "/company/smart-belize-186"),
+    ("Transparent BPO Belize", "https://transparentbpo.com" + "/careers/belize/"),
+    ("Get on Board LATAM Dev", "https://getonbrd.com" + "/jobs/programming"),
+    ("Get on Board LATAM SysAdmin", "https://getonbrd.com" + "/jobs/sysadmin-devops-qa"),
 ]
+
 
 RSS_FEEDS = [
-    ("WeWorkRemotely Prog", "https://weworkremotely.com"),
-    ("WeWorkRemotely DevOps", "https://weworkremotely.com"),
-    ("WorkingNomads Dev", "https://workingnomads.com"),
-    ("RemoteOK Dev", "https://remoteok.com"),
-    ("Digi Belize FB", "https://fetchrss.com/feed/1xYhLjC3p1Sc1xYhR1G1c0Op.rss"),
-
+    ("WeWorkRemotely Prog", "https://weworkremotely.com" + "/categories/remote-programming-jobs.rss"),
+    ("WeWorkRemotely DevOps", "https://weworkremotely.com" + "/categories/remote-devops-sysadmin-jobs.rss"),
+    ("WorkingNomads Dev", "https://workingnomads.com" + "/jobs?category=development&format=rss"),
+    ("RemoteOK Dev", "https://remoteok.com" + "/remote-dev-jobs.rss"),
+    ("Digi Belize FB", "https://fetchrss.com" + "/feed/1xYhLjC3p1Sc1xYhR1G1c0Op.rss"),
 ]
+
 
 JSON_APIS = [
     ("Jobicy Remote Dev", "https://jobicy.com"),
