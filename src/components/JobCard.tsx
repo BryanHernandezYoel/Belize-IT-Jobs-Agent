@@ -1,15 +1,18 @@
 import {
   AlertTriangle,
   ArrowUpRight,
+  Briefcase,
   Building2,
   CalendarClock,
   Clock,
   Globe,
+  GraduationCap,
   MapPin,
   ShieldAlert,
 } from 'lucide-react';
 import type {JobListing} from '../types/job';
 import {getDeadlineCountdown} from '../utils/belizeTime';
+import {resolveExperienceLevel} from '../utils/experienceLevel';
 import {sanitizeApplyUrl} from '../utils/security';
 
 interface JobCardProps {
@@ -32,6 +35,8 @@ export function JobCard({job, belizeToday}: JobCardProps) {
   const countdown = getDeadlineCountdown(job.deadline, belizeToday);
   const urlCheck = sanitizeApplyUrl(job.apply_url);
   const initials = getCompanyInitials(job.company);
+  const experienceLevel = resolveExperienceLevel(job);
+  const isEntryLevel = experienceLevel === 'Entry-Level';
 
   const badgeStyle =
     countdown.urgency === 'critical'
@@ -76,7 +81,7 @@ export function JobCard({job, belizeToday}: JobCardProps) {
         {job.job_title}
       </h3>
 
-      {/* Location & Work Mode Metadata Badges */}
+      {/* Location, Work Mode & Experience Metadata Badges */}
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <span className="inline-flex items-center gap-1.5 rounded-md border border-white/[0.08] bg-white/[0.03] px-2.5 py-1 text-xs font-medium text-slate-200">
           {job.is_remote ? (
@@ -90,6 +95,21 @@ export function JobCard({job, belizeToday}: JobCardProps) {
         <span className="inline-flex items-center gap-1.5 rounded-md border border-white/[0.06] bg-slate-900/60 px-2 py-1 text-xs text-slate-400">
           <Building2 className="h-3 w-3 shrink-0 text-slate-400" aria-hidden="true" />
           <span>{job.is_remote ? 'Remote' : 'Local / Hybrid'}</span>
+        </span>
+
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium whitespace-nowrap shrink-0 ${
+            isEntryLevel
+              ? 'border-emerald-400/25 bg-emerald-500/10 text-emerald-200'
+              : 'border-indigo-400/25 bg-indigo-500/10 text-indigo-200'
+          }`}
+        >
+          {isEntryLevel ? (
+            <GraduationCap className="h-3.5 w-3.5 shrink-0 text-emerald-300" aria-hidden="true" />
+          ) : (
+            <Briefcase className="h-3.5 w-3.5 shrink-0 text-indigo-300" aria-hidden="true" />
+          )}
+          <span>{experienceLevel}</span>
         </span>
       </div>
 

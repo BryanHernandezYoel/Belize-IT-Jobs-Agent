@@ -1,11 +1,12 @@
 import {useMemo, useState} from 'react';
-import {AlertCircle, Clock, Info, Search, X} from 'lucide-react';
+import {AlertCircle, Briefcase, Clock, GraduationCap, Info, Search, X} from 'lucide-react';
 import {JobCard} from './components/JobCard';
 import {JobCardSkeleton} from './components/JobCardSkeleton';
 import {TopBar} from './components/TopBar';
 import {useJobs} from './hooks/useJobs';
-import type {JobFilterTab} from './types/job';
+import type {ExperienceLevel, JobFilterTab} from './types/job';
 import {getBelizeDateTimeDisplay} from './utils/belizeTime';
+import {resolveExperienceLevel} from './utils/experienceLevel';
 
 export default function App() {
   const {
@@ -19,6 +20,8 @@ export default function App() {
   } = useJobs();
 
   const [activeTab, setActiveTab] = useState<JobFilterTab>('all');
+  const [experienceFilter, setExperienceFilter] =
+    useState<ExperienceLevel | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [fallbackNoticeDismissed, setFallbackNoticeDismissed] =
     useState<boolean>(false);
@@ -28,19 +31,38 @@ export default function App() {
   const counts = useMemo(() => {
     let belizeCount = 0;
     let remoteCount = 0;
+    let entryLevelCount = 0;
+    let experiencedCount = 0;
+
     for (const job of jobs) {
       if (job.is_remote) {
         remoteCount += 1;
       } else {
         belizeCount += 1;
       }
+
+      const matchesTab =
+        activeTab === 'all' ||
+        (activeTab === 'belize' && !job.is_remote) ||
+        (activeTab === 'remote' && job.is_remote);
+
+      if (matchesTab) {
+        if (resolveExperienceLevel(job) === 'Entry-Level') {
+          entryLevelCount += 1;
+        } else {
+          experiencedCount += 1;
+        }
+      }
     }
+
     return {
       all: jobs.length,
       belize: belizeCount,
       remote: remoteCount,
+      entryLevel: entryLevelCount,
+      experienced: experiencedCount,
     };
-  }, [jobs]);
+  }, [jobs, activeTab]);
 
   const filteredJobs = useMemo(() => {
     const normalizedQuery = searchQuery.trim().toLowerCase();
@@ -48,6 +70,10 @@ export default function App() {
     return jobs.filter((job) => {
       if (activeTab === 'belize' && job.is_remote) return false;
       if (activeTab === 'remote' && !job.is_remote) return false;
+
+      if (experienceFilter && resolveExperienceLevel(job) !== experienceFilter) {
+        return false;
+      }
 
       if (!normalizedQuery) return true;
 
@@ -58,10 +84,15 @@ export default function App() {
         job.location.toLowerCase().includes(normalizedQuery)
       );
     });
-  }, [jobs, activeTab, searchQuery]);
+  }, [jobs, activeTab, experienceFilter, searchQuery]);
+
+  const toggleExperienceFilter = (level: ExperienceLevel) => {
+    setExperienceFilter((prev) => (prev === level ? null : level));
+  };
 
   const handleResetFilters = () => {
     setActiveTab('all');
+    setExperienceFilter(null);
     setSearchQuery('');
   };
 
@@ -183,78 +214,138 @@ export default function App() {
         <section
           id="listings"
           aria-label="Job filters and search"
-          className="mt-7 flex flex-col gap-3.5 lg:flex-row lg:items-center lg:justify-between"
+          className="mt-7 flex flex-col gap-3.5 xl:flex-row xl:items-center xl:justify-between"
         >
-          <div
-            role="tablist"
-            aria-label="Filter jobs by location scope"
-            className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-white/[0.08] bg-white/[0.03] p-1 backdrop-blur-md"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'all'}
-              onClick={() => setActiveTab('all')}
-              className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all duration-150 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
-                activeTab === 'all'
-                  ? 'border border-white/[0.12] bg-gradient-to-b from-slate-700/80 to-slate-800/90 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_1px_3px_rgba(0,0,0,0.4)]'
-                  : 'border border-transparent text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
-              }`}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div
+              role="tablist"
+              aria-label="Filter jobs by location scope"
+              className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-white/[0.08] bg-white/[0.03] p-1 backdrop-blur-md"
             >
-              <span>All Active Jobs</span>
-              <span
-                className={`font-mono text-[11px] tabular-nums ${
-                  activeTab === 'all' ? 'text-sky-300' : 'text-slate-500'
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'all'}
+                onClick={() => setActiveTab('all')}
+                className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all duration-150 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                  activeTab === 'all'
+                    ? 'border border-white/[0.12] bg-gradient-to-b from-slate-700/80 to-slate-800/90 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_1px_3px_rgba(0,0,0,0.4)]'
+                    : 'border border-transparent text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
                 }`}
               >
-                {counts.all}
-              </span>
-            </button>
+                <span>All Active</span>
+                <span
+                  className={`font-mono text-[11px] tabular-nums ${
+                    activeTab === 'all' ? 'text-sky-300' : 'text-slate-500'
+                  }`}
+                >
+                  {counts.all}
+                </span>
+              </button>
 
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'belize'}
-              onClick={() => setActiveTab('belize')}
-              className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all duration-150 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
-                activeTab === 'belize'
-                  ? 'border border-white/[0.12] bg-gradient-to-b from-slate-700/80 to-slate-800/90 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_1px_3px_rgba(0,0,0,0.4)]'
-                  : 'border border-transparent text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
-              }`}
-            >
-              <span>Belize (Local/Hybrid)</span>
-              <span
-                className={`font-mono text-[11px] tabular-nums ${
-                  activeTab === 'belize' ? 'text-sky-300' : 'text-slate-500'
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'belize'}
+                onClick={() => setActiveTab('belize')}
+                className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all duration-150 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                  activeTab === 'belize'
+                    ? 'border border-white/[0.12] bg-gradient-to-b from-slate-700/80 to-slate-800/90 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_1px_3px_rgba(0,0,0,0.4)]'
+                    : 'border border-transparent text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
                 }`}
               >
-                {counts.belize}
-              </span>
-            </button>
+                <span>Belize Local</span>
+                <span
+                  className={`font-mono text-[11px] tabular-nums ${
+                    activeTab === 'belize' ? 'text-sky-300' : 'text-slate-500'
+                  }`}
+                >
+                  {counts.belize}
+                </span>
+              </button>
 
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'remote'}
-              onClick={() => setActiveTab('remote')}
-              className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all duration-150 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
-                activeTab === 'remote'
-                  ? 'border border-white/[0.12] bg-gradient-to-b from-slate-700/80 to-slate-800/90 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_1px_3px_rgba(0,0,0,0.4)]'
-                  : 'border border-transparent text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
-              }`}
-            >
-              <span>Remote (LATAM/Global)</span>
-              <span
-                className={`font-mono text-[11px] tabular-nums ${
-                  activeTab === 'remote' ? 'text-sky-300' : 'text-slate-500'
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'remote'}
+                onClick={() => setActiveTab('remote')}
+                className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all duration-150 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                  activeTab === 'remote'
+                    ? 'border border-white/[0.12] bg-gradient-to-b from-slate-700/80 to-slate-800/90 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_1px_3px_rgba(0,0,0,0.4)]'
+                    : 'border border-transparent text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
                 }`}
               >
-                {counts.remote}
-              </span>
-            </button>
+                <span>Remote LATAM</span>
+                <span
+                  className={`font-mono text-[11px] tabular-nums ${
+                    activeTab === 'remote' ? 'text-sky-300' : 'text-slate-500'
+                  }`}
+                >
+                  {counts.remote}
+                </span>
+              </button>
+            </div>
+
+            <div
+              role="group"
+              aria-label="Filter jobs by experience level"
+              className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-white/[0.08] bg-white/[0.03] p-1 backdrop-blur-md"
+            >
+              <button
+                type="button"
+                aria-pressed={experienceFilter === 'Entry-Level'}
+                onClick={() => toggleExperienceFilter('Entry-Level')}
+                className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all duration-150 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
+                  experienceFilter === 'Entry-Level'
+                    ? 'border border-emerald-400/35 bg-emerald-500/15 text-emerald-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
+                    : 'border border-transparent text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
+                }`}
+              >
+                <GraduationCap
+                  className={`h-3.5 w-3.5 shrink-0 ${
+                    experienceFilter === 'Entry-Level' ? 'text-emerald-300' : 'text-slate-500'
+                  }`}
+                  aria-hidden="true"
+                />
+                <span>Entry-Level</span>
+                <span
+                  className={`font-mono text-[11px] tabular-nums ${
+                    experienceFilter === 'Entry-Level' ? 'text-emerald-300' : 'text-slate-500'
+                  }`}
+                >
+                  {counts.entryLevel}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                aria-pressed={experienceFilter === 'Experienced'}
+                onClick={() => toggleExperienceFilter('Experienced')}
+                className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all duration-150 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+                  experienceFilter === 'Experienced'
+                    ? 'border border-indigo-400/35 bg-indigo-500/15 text-indigo-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
+                    : 'border border-transparent text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
+                }`}
+              >
+                <Briefcase
+                  className={`h-3.5 w-3.5 shrink-0 ${
+                    experienceFilter === 'Experienced' ? 'text-indigo-300' : 'text-slate-500'
+                  }`}
+                  aria-hidden="true"
+                />
+                <span>Experienced</span>
+                <span
+                  className={`font-mono text-[11px] tabular-nums ${
+                    experienceFilter === 'Experienced' ? 'text-indigo-300' : 'text-slate-500'
+                  }`}
+                >
+                  {counts.experienced}
+                </span>
+              </button>
+            </div>
           </div>
 
-          <div className="relative w-full lg:max-w-md">
+          <div className="relative w-full xl:max-w-sm">
             <Search
               className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
               aria-hidden="true"
@@ -286,10 +377,11 @@ export default function App() {
             <p>
               Showing{' '}
               <span className="font-semibold text-slate-200">{filteredJobs.length}</span>{' '}
+              {experienceFilter ? `${experienceFilter} ` : ''}
               {filteredJobs.length === 1 ? 'listing' : 'listings'}
               {searchQuery.trim() ? ` matching "${searchQuery.trim()}"` : ''}
             </p>
-            {(activeTab !== 'all' || searchQuery.trim() !== '') && (
+            {(activeTab !== 'all' || experienceFilter !== null || searchQuery.trim() !== '') && (
               <button
                 type="button"
                 onClick={handleResetFilters}
@@ -318,10 +410,10 @@ export default function App() {
               <p className="mt-2 max-w-md text-sm text-slate-400">
                 {jobs.length === 0
                   ? 'All current listings have passed their America/Belize application deadline. Check back soon or refresh listings.'
-                  : 'Try broadening your keyword search or switching between Belize Local and Remote tabs.'}
+                  : 'Try broadening your keyword search or clearing the active location or experience filters.'}
               </p>
               <div className="mt-6 flex items-center gap-3">
-                {(activeTab !== 'all' || searchQuery.trim() !== '') && (
+                {(activeTab !== 'all' || experienceFilter !== null || searchQuery.trim() !== '') && (
                   <button
                     type="button"
                     onClick={handleResetFilters}

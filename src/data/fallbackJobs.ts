@@ -18,6 +18,7 @@ export function buildFallbackJobs(belizeToday: string): JobListing[] {
       summary:
         'Monitor fiber-optic core routing, BGP peering, and enterprise LTE/5G infrastructure across Belizean districts. Ideal for CS/IT graduates skilled in Cisco/MikroTik routing, TCP/IP diagnostics, and Linux CLI tooling.',
       apply_url: 'https://www.livedigi.com/careers',
+      experience_level: 'Entry-Level',
     },
     {
       id: 'bz-bel-systems-02',
@@ -29,6 +30,7 @@ export function buildFallbackJobs(belizeToday: string): JobListing[] {
       summary:
         'Administer Windows Server Active Directory, Microsoft 365 tenants, and SCADA-adjacent corporate workstations. Requires strong troubleshooting in PowerShell, virtualization (VMware/Hyper-V), and ticket SLA management.',
       apply_url: 'https://www.bel.com.bz/careers',
+      experience_level: 'Experienced',
     },
     {
       id: 'bz-gob-cito-03',
@@ -40,6 +42,7 @@ export function buildFallbackJobs(belizeToday: string): JobListing[] {
       summary:
         'Build and maintain citizen-facing e-governance portals and internal ministry APIs using TypeScript, React, and PostgreSQL. Strong grasp of REST security, OWASP fundamentals, and relational schema design required.',
       apply_url: 'https://cito.gov.bz',
+      experience_level: 'Entry-Level',
     },
     {
       id: 'bz-atlantic-sec-04',
@@ -51,6 +54,7 @@ export function buildFallbackJobs(belizeToday: string): JobListing[] {
       summary:
         'Assist with SIEM log triage, vulnerability scanning, and endpoint hardening across branch banking networks. Candidates should understand firewall policies, TLS/PKI basics, and SQL audit reporting.',
       apply_url: 'https://www.atlabank.com/careers',
+      experience_level: 'Experienced',
     },
     {
       id: 'bz-bwsl-dba-05',
@@ -62,6 +66,7 @@ export function buildFallbackJobs(belizeToday: string): JobListing[] {
       summary:
         'Maintain PostgreSQL/PostGIS spatial databases, automated nightly backups, and municipal utility reporting dashboards. Experience with SQL query optimization, Python scripting, and Linux cron automation is preferred.',
       apply_url: 'https://www.bwsl.com.bz',
+      experience_level: 'Entry-Level',
     },
     {
       id: 'bz-heritage-helpdesk-06',
@@ -73,6 +78,7 @@ export function buildFallbackJobs(belizeToday: string): JobListing[] {
       summary:
         'Deliver Tier-1/Tier-2 hardware, VPN, and workstation support for regional branches and remote staff. Familiarity with Intune device provisioning, DNS/DHCP troubleshooting, and hardware imaging is essential.',
       apply_url: 'https://www.heritageibt.com',
+      experience_level: 'Entry-Level',
     },
     {
       id: 'remote-latam-fe-07',
@@ -84,17 +90,19 @@ export function buildFallbackJobs(belizeToday: string): JobListing[] {
       summary:
         'Collaborate with distributed product squads to build accessible, responsive SaaS interfaces in React 19, TypeScript, and Tailwind CSS. Requires clean Git workflows, REST/GraphQL integration, and unit testing with Vitest.',
       apply_url: 'https://www.bairesdev.com/careers',
+      experience_level: 'Entry-Level',
     },
     {
       id: 'remote-global-devops-08',
-      job_title: 'Junior Cloud & Linux Systems Admin',
+      job_title: 'Cloud & Linux Systems Engineer',
       company: 'ScaleGrid Americas',
       location: 'Remote (Global / Americas)',
       is_remote: true,
       deadline: addDaysToIsoDate(belizeToday, 6),
       summary:
-        'Support containerized workloads on AWS, Docker, and Terraform while automating CI/CD pipelines via GitHub Actions. Ideal for graduates comfortable with Bash, Nginx reverse proxies, and Prometheus monitoring.',
+        'Operate containerized workloads on AWS, Docker, and Terraform while automating CI/CD pipelines via GitHub Actions. Ideal for engineers experienced with Bash, Nginx reverse proxies, and Prometheus monitoring.',
       apply_url: 'https://scalegrid.io/careers',
+      experience_level: 'Experienced',
     },
     {
       id: 'remote-latam-qa-09',
@@ -106,17 +114,19 @@ export function buildFallbackJobs(belizeToday: string): JobListing[] {
       summary:
         'Design end-to-end Playwright test suites and API regression checks for high-traffic web and mobile checkout flows. Requires proficiency in JavaScript/TypeScript, Postman collections, and bug-triage workflows.',
       apply_url: 'https://www.kavak.com/careers',
+      experience_level: 'Entry-Level',
     },
     {
       id: 'remote-global-data-10',
-      job_title: 'Junior Python & SQL Data Engineer',
+      job_title: 'Python & SQL Data Engineer',
       company: 'Vellum Analytics',
       location: 'Remote (Global)',
       is_remote: true,
       deadline: addDaysToIsoDate(belizeToday, 14),
       summary:
-        'Develop reliable ETL pipelines in Python and dbt to transform SaaS event streams into clean PostgreSQL analytics marts. Strong SQL window-function skills and comfort with data quality testing required.',
+        'Develop reliable ETL pipelines in Python and dbt to transform SaaS event streams into clean PostgreSQL analytics marts. Strong SQL window-function skills and production data quality testing required.',
       apply_url: 'https://www.vellum.ai/careers',
+      experience_level: 'Experienced',
     },
     {
       id: 'bz-expired-sample-11',
@@ -128,6 +138,7 @@ export function buildFallbackJobs(belizeToday: string): JobListing[] {
       summary:
         'Assisted with archival database cleanup and workstation rollouts. Included to verify automatic expiration prior to today in America/Belize.',
       apply_url: 'https://portauthority.bz',
+      experience_level: 'Entry-Level',
     },
   ];
 }

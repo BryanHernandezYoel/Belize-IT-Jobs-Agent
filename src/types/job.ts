@@ -1,3 +1,5 @@
+export type ExperienceLevel = 'Entry-Level' | 'Experienced';
+
 export interface JobListing {
   id: string;
   job_title: string;
@@ -8,6 +10,7 @@ export interface JobListing {
   summary: string;
   apply_url: string;
   created_at?: string;
+  experience_level?: ExperienceLevel;
 }
 
 export type JobFilterTab = 'all' | 'belize' | 'remote';
