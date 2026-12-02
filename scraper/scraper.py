@@ -24,19 +24,19 @@ RESEND_API_KEY = os.environ["RESEND_API_KEY"]
 cf_scraper = cloudscraper.create_scraper(browser={"browser": "chrome", "platform": "windows", "mobile": False})
 
 WEBSITE_URLS = [
-    ("Gov of Belize Public Service", "https://publicservice.gov.bz" + "/vacancies"),
-    ("Digi (BTL)", "https://livedigi.com" + "/careers"),
-    ("Belize Electricity Limited (BEL)", "https://bel.com.bz" + "/Careers.aspx"),
+    ("Gov of Belize Public Service", "https://www.publicservice.gov.bz"),
+    ("Digi (BTL)", "https://www.livedigi.com"),
+    ("Belize Electricity Limited (BEL)", "https://www.bel.com.bz"),
     ("Belize Bank", "https://belizebank.com" + "/careers/"),
     ("Heritage Bank Belize", "https://heritageibt.com" + "/careers/"),
-    ("BWSL Belize", "https://bws.bz" + "/vacancies/"),
-    ("Belize Career", "https://belizecareer.com" + "/featured_jobs/"),
+    ("BWSL Belize", "https://www.bws.bz"),
     ("Belize JobHub Main", "https://belizejobhub.com" + "/jobs"),
     ("Smart Belize JobHub", "https://belizejobhub.com" + "/company/smart-belize-186"),
     ("Transparent BPO Belize", "https://transparentbpo.com" + "/careers/belize/"),
     ("Get on Board LATAM Dev", "https://getonbrd.com" + "/jobs/programming"),
     ("Get on Board LATAM SysAdmin", "https://getonbrd.com" + "/jobs/sysadmin-devops-qa"),
 ]
+
 
 RSS_FEEDS = [
     ("WeWorkRemotely Prog", "https://weworkremotely.com" + "/categories/remote-programming-jobs.rss"),
