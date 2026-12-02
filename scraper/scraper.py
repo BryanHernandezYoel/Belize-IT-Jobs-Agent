@@ -29,7 +29,7 @@ WEBSITE_URLS = [
     ("Belize Electricity Limited (BEL)", "https://www.bel.com.bz"),
     ("Belize Bank", "https://belizebank.com" + "/careers/"),
     ("Heritage Bank Belize", "https://heritageibt.com" + "/careers/"),
-    ("BWSL Belize", "https://www.bws.bz"),
+    ("BWSL Belize", "http://www.bws.bz"),
     ("Belize JobHub Main", "https://belizejobhub.com" + "/jobs"),
     ("Smart Belize JobHub", "https://belizejobhub.com" + "/company/smart-belize-186"),
     ("Transparent BPO Belize", "https://transparentbpo.com" + "/careers/belize/"),
