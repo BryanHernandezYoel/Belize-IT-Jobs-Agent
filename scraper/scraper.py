@@ -9,6 +9,7 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 import requests
 import feedparser
+import cloudscraper
 from bs4 import BeautifulSoup
 from google import genai
 from google.genai import types
@@ -20,6 +21,7 @@ ALERT_EMAIL = "bryanyoelhernandez7@gmail.com"
 ai_client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
 supabase: Client = create_client(os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_KEY"])
 BREVO_API_KEY = os.environ["BREVO_API_KEY"]
+cf_scraper = cloudscraper.create_scraper(browser={"browser": "chrome", "platform": "windows", "mobile": False})
 
 WEBSITE_URLS = [
     ("Gov of Belize Public Service", "https://publicservice.gov.bz" + "/vacancies"),
@@ -28,6 +30,7 @@ WEBSITE_URLS = [
     ("Belize Bank", "https://belizebank.com" + "/careers/"),
     ("Heritage Bank Belize", "https://heritageibt.com" + "/careers/"),
     ("BWSL Belize", "https://bws.bz" + "/vacancies/"),
+    ("Belize Career", "https://belizecareer.com" + "/featured_jobs/"),
     ("Belize JobHub Main", "https://belizejobhub.com" + "/jobs"),
     ("Smart Belize JobHub", "https://belizejobhub.com" + "/company/smart-belize-186"),
     ("Transparent BPO Belize", "https://transparentbpo.com" + "/careers/belize/"),
@@ -35,19 +38,12 @@ WEBSITE_URLS = [
     ("Get on Board LATAM SysAdmin", "https://getonbrd.com" + "/jobs/sysadmin-devops-qa"),
 ]
 
-
 RSS_FEEDS = [
     ("WeWorkRemotely Prog", "https://weworkremotely.com" + "/categories/remote-programming-jobs.rss"),
     ("WeWorkRemotely DevOps", "https://weworkremotely.com" + "/categories/remote-devops-sysadmin-jobs.rss"),
     ("WorkingNomads Dev", "https://workingnomads.com" + "/jobs?category=development&format=rss"),
     ("RemoteOK Dev", "https://remoteok.com" + "/remote-dev-jobs.rss"),
     ("Digi Belize FB", "https://fetchrss.com" + "/feed/1xYhLjC3p1Sc1xYhR1G1c0Op.rss"),
-]
-
-
-JSON_APIS = [
-    ("Jobicy Remote Dev", "https://jobicy.com"),
-    ("Jobicy Remote SysAdmin", "https://jobicy.com"),
 ]
 
 JOB_LINK_RE = re.compile(r"(job|career|vacanc|position|opening|apply|it|tech|dev|support|network|admin|engineer|analyst)", re.I)
@@ -89,8 +85,9 @@ def clean_soup_text(soup: BeautifulSoup, base_url: str) -> str:
 
 def crawl_website_with_subpages(name: str, start_url: str, headers: dict, existing_urls: set, max_subpages: int = 6) -> list:
     results = []
+    fetcher = cf_scraper if "belizecareer.com" in start_url else requests
     try:
-        res = requests.get(start_url, headers=headers, timeout=15)
+        res = fetcher.get(start_url, headers=headers, timeout=15)
         res.raise_for_status()
     except Exception as e:
         logging.error(f"Scrape error ({name}): {e}")
@@ -120,7 +117,7 @@ def crawl_website_with_subpages(name: str, start_url: str, headers: dict, existi
     for sub_url in sub_links[:max_subpages]:
         try:
             time.sleep(1.0)
-            s_res = requests.get(sub_url, headers=headers, timeout=12)
+            s_res = fetcher.get(sub_url, headers=headers, timeout=12)
             if s_res.ok and "text/html" in s_res.headers.get("Content-Type", ""):
                 s_soup = BeautifulSoup(s_res.text, "html.parser")
                 results.append((name, sub_url, clean_soup_text(s_soup, sub_url)))
@@ -129,8 +126,6 @@ def crawl_website_with_subpages(name: str, start_url: str, headers: dict, existi
 
     logging.info(f"Crawled {name}: main page + {min(len(sub_links), max_subpages)} subpage(s).")
     return results
-
-
 def extract_jobs_with_gemini(raw_text: str, source_url: str, source_name: str) -> list:
     now_bz = get_belize_today()
     today_str = now_bz.strftime("%Y-%m-%d")
@@ -184,6 +179,7 @@ def extract_jobs_with_gemini(raw_text: str, source_url: str, source_name: str) -
 
 def send_email_alert(new_jobs: list) -> None:
     if not new_jobs:
+        logging.info("No new qualifying IT jobs found this run. No email sent.")
         return
     rows = []
     for j in new_jobs:
@@ -228,27 +224,13 @@ def run() -> None:
     for name, url in RSS_FEEDS:
         try:
             feed = feedparser.parse(url, agent=headers["User-Agent"])
+            logging.info(f"RSS {name}: fetched {len(feed.entries)} entries.")
             for e in feed.entries[:10]:
                 link = getattr(e, "link", "").strip()
                 if is_valid_http_url(link) and link not in existing_urls:
                     candidates.append((name, link, f"Title: {getattr(e, 'title', '')}\nDetails: {getattr(e, 'summary', '')}"))
         except Exception as e:
             logging.error(f"RSS error ({name}): {e}")
-
-    for name, url in JSON_APIS:
-        try:
-            for item in requests.get(url, headers=headers, timeout=15).json().get("jobs", [])[:10]:
-                link = item.get("url", "").strip()
-                if is_valid_http_url(link) and link not in existing_urls:
-                    candidates.append(
-                        (
-                            name,
-                            link,
-                            f"Title: {item.get('jobTitle', '')}\nCompany: {item.get('companyName', '')}\nGeo: {item.get('jobGeo', '')}\nExcerpt: {item.get('jobExcerpt', '')}",
-                        )
-                    )
-        except Exception as e:
-            logging.error(f"API error ({name}): {e}")
 
     for name, url in WEBSITE_URLS:
         candidates.extend(crawl_website_with_subpages(name, url, headers, existing_urls, max_subpages=6))
