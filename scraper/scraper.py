@@ -197,7 +197,7 @@ def send_email_alert(new_jobs: list) -> None:
             f'<a href="{url}">View & Apply &rarr;</a></div>'
         )
     try:
-            requests.post(
+        requests.post(
             "https://" + "api." + "resend.com" + "/emails",
             headers={"Authorization": f"Bearer {RESEND_API_KEY}", "Content-Type": "application/json"},
             json={
@@ -208,12 +208,9 @@ def send_email_alert(new_jobs: list) -> None:
             },
             timeout=15,
         ).raise_for_status()
-
-
         logging.info(f"Sent email alert with {len(new_jobs)} job(s).")
     except Exception as e:
-        logging.error(f"RESEND email error: {e}")
-
+        logging.error(f"Resend email error: {e}")
 
 def run() -> None:
     now_bz = get_belize_today()
