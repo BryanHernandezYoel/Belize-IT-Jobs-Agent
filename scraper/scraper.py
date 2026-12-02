@@ -35,6 +35,7 @@ RSS_FEEDS = [
     ("WeWorkRemotely DevOps", "https://weworkremotely.com"),
     ("WorkingNomads Dev", "https://workingnomads.com"),
     ("RemoteOK Dev", "https://remoteok.com"),
+    ("Digi Belize FB", "https://fetchrss.com/feed/1xYhLjC3p1Sc1xYhR1G1c0Op.rss"),
 ]
 
 JSON_APIS = [
