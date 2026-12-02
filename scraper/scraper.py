@@ -20,7 +20,7 @@ BELIZE_TZ = ZoneInfo("America/Belize")
 ALERT_EMAIL = "bryanyoelhernandez7@gmail.com"
 ai_client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
 supabase: Client = create_client(os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_KEY"])
-BREVO_API_KEY = os.environ["BREVO_API_KEY"]
+RESEND_API_KEY = os.environ["RESEND_API_KEY"]
 cf_scraper = cloudscraper.create_scraper(browser={"browser": "chrome", "platform": "windows", "mobile": False})
 
 WEBSITE_URLS = [
@@ -197,20 +197,22 @@ def send_email_alert(new_jobs: list) -> None:
             f'<a href="{url}">View & Apply &rarr;</a></div>'
         )
     try:
-        requests.post(
-            "https://brevo.com",
-            headers={"api-key": BREVO_API_KEY, "Content-Type": "application/json"},
+            requests.post(
+            "https://" + "api." + "resend.com" + "/emails",
+            headers={"Authorization": f"Bearer {RESEND_API_KEY}", "Content-Type": "application/json"},
             json={
-                "sender": {"name": "Belize IT Job Agent", "email": ALERT_EMAIL},
-                "to": [{"email": ALERT_EMAIL}],
+                "from": "Belize IT Job Agent <onboarding@resend.dev>",
+                "to": [ALERT_EMAIL],
                 "subject": f"{len(new_jobs)} New IT Vacancy Alert (Belize / Remote)",
-                "htmlContent": "<h3>New IT Vacancies</h3>" + "".join(rows),
+                "html": "<h3>New IT Vacancies</h3>" + "".join(rows),
             },
             timeout=15,
         ).raise_for_status()
+
+
         logging.info(f"Sent email alert with {len(new_jobs)} job(s).")
     except Exception as e:
-        logging.error(f"Brevo email error: {e}")
+        logging.error(f"RESEND email error: {e}")
 
 
 def run() -> None:
