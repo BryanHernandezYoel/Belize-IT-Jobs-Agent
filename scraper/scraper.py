@@ -127,15 +127,17 @@ def crawl_website_with_subpages(name: str, start_url: str, headers: dict, existi
 
     logging.info(f"Crawled {name}: main page + {min(len(sub_links), max_subpages)} subpage(s).")
     return results
+    
 def extract_jobs_with_gemini(raw_text: str, source_url: str, source_name: str) -> list:
     now_bz = get_belize_today()
     today_str = now_bz.strftime("%Y-%m-%d")
-    default_dl = (now_bz + timedelta(days=14)).strftime("%Y-%m-%d")
     prompt = (
-        f"Today in Belize (UTC-6) is {today_str}. Extract ALL qualifying IT vacancies for a graduating BSc IT student in Belize.\n"
-        f"1. IT ROLE: Software, Web, IT Support, Helpdesk, Network, SysAdmin, Cloud, Database, QA, or Cybersecurity (entry/junior/mid; reject senior director/VP roles).\n"
-        f"2. LOCATION: Physically in BELIZE OR 100% REMOTE eligible for Belize, LATAM, Caribbean, or Worldwide (reject US-only or EU-only remote).\n"
-        f"3. DEADLINE: Not expired as of {today_str} (default to '{default_dl}' if none).\n"
+        f"Today in Belize (UTC-6) is {today_str}. Extract ALL qualifying IT vacancies for an IT professional in Belize (all experience levels).\n"
+        f"STRICT RULES:\n"
+        f"1. IT ROLE: Software, Web, Mobile, IT Support, Helpdesk, Network, SysAdmin, Cloud, Data/DB, QA, DevOps, AI/ML, or Cybersecurity (all levels: intern, entry, junior, mid, senior, lead).\n"
+        f"2. EXPERIENCE_LEVEL: Set to 'Entry-Level' if 0-2 years experience, Intern, Junior, Associate, or entry-level support. Set to 'Experienced' if 3+ years experience, Mid-level, Senior, Lead, Staff, or Principal.\n"
+        f"3. LOCATION: Physically in BELIZE OR 100% REMOTE explicitly open to Belize, Central America, LATAM, Caribbean, or Worldwide/Anywhere. STRICTLY REJECT US-only, Canada-only, EU-only, UK-only, or jobs mentioning US-specific healthcare/insurance/federal rules (HIPAA, BCBS, CMS, W2, US work authorization).\n"
+        f"4. REALISTIC DEADLINE (YYYY-MM-DD): Extract the explicit closing deadline if stated. If NO deadline is stated, find the date the job was posted/published and add 21 days to that posted date (if neither exists, use {(now_bz + timedelta(days=14)).strftime('%Y-%m-%d')}). Reject any job whose deadline or (posted_date + 21 days) is before {today_str}.\n"
         f"Source: {source_name} ({source_url}) | Content: {raw_text[:8500]}"
     )
     schema = {
@@ -150,11 +152,12 @@ def extract_jobs_with_gemini(raw_text: str, source_url: str, source_name: str) -
                         "company": {"type": "STRING"},
                         "location": {"type": "STRING"},
                         "is_remote": {"type": "BOOLEAN"},
+                        "experience_level": {"type": "STRING", "enum": ["Entry-Level", "Experienced"]},
                         "deadline": {"type": "STRING"},
                         "apply_url": {"type": "STRING"},
                         "summary": {"type": "STRING"},
                     },
-                    "required": ["job_title", "company", "location", "is_remote", "deadline", "apply_url", "summary"],
+                    "required": ["job_title", "company", "location", "is_remote", "experience_level", "deadline", "apply_url", "summary"],
                 },
             }
         },
@@ -176,6 +179,7 @@ def extract_jobs_with_gemini(raw_text: str, source_url: str, source_name: str) -
             logging.warning(f"Gemini retry ({attempt + 1}/3) on {source_name}: {e}")
             time.sleep((attempt + 1) * 10)
     return []
+
 
 
 def send_email_alert(new_jobs: list) -> None:
@@ -227,14 +231,22 @@ def run() -> None:
             logging.info(f"RSS {name}: fetched {len(feed.entries)} entries.")
             for e in feed.entries[:10]:
                 link = getattr(e, "link", "").strip()
+                pub = getattr(e, "published", "") or getattr(e, "updated", "")
                 if is_valid_http_url(link) and link not in existing_urls:
-                    candidates.append((name, link, f"Title: {getattr(e, 'title', '')}\nDetails: {getattr(e, 'summary', '')}"))
+                    candidates.append(
+                        (
+                            name,
+                            link,
+                            f"Published: {pub}\nTitle: {getattr(e, 'title', '')}\nDetails: {getattr(e, 'summary', '')}",
+                        )
+                    )
         except Exception as e:
             logging.error(f"RSS error ({name}): {e}")
 
     for name, url in WEBSITE_URLS:
         candidates.extend(crawl_website_with_subpages(name, url, headers, existing_urls, max_subpages=6))
 
+    seen_title_company = set()
     newly_inserted = []
     for name, link, raw_text in candidates:
         jobs = extract_jobs_with_gemini(raw_text, link, name)
@@ -246,7 +258,8 @@ def run() -> None:
             if final_url == link:
                 slug = re.sub(r"[^a-z0-9]+", "-", job["job_title"].lower()).strip("-")
                 final_url = link.rstrip("/") + "#" + slug
-            if final_url in existing_urls:
+            tc_key = (job["job_title"].strip().lower(), job["company"].strip().lower())
+            if final_url in existing_urls or tc_key in seen_title_company:
                 continue
             dl = job.get("deadline", "")
             try:
@@ -254,11 +267,15 @@ def run() -> None:
                     continue
             except ValueError:
                 dl = (now_bz + timedelta(days=14)).strftime("%Y-%m-%d")
+            exp_level = job.get("experience_level", "Entry-Level")
+            if exp_level not in ("Entry-Level", "Experienced"):
+                exp_level = "Entry-Level"
             rec = {
                 "job_title": job["job_title"][:150],
                 "company": job["company"][:120],
                 "location": job["location"][:100],
                 "is_remote": bool(job["is_remote"]),
+                "experience_level": exp_level,
                 "deadline": dl,
                 "apply_url": final_url,
                 "summary": job.get("summary", "")[:500],
@@ -269,7 +286,8 @@ def run() -> None:
                 if res.data:
                     newly_inserted.append(rec)
                     existing_urls.add(final_url)
-                    logging.info(f"Saved: {rec['job_title']} @ {rec['company']}")
+                    seen_title_company.add(tc_key)
+                    logging.info(f"Saved [{exp_level}]: {rec['job_title']} @ {rec['company']}")
             except Exception as e:
                 logging.error(f"DB error: {e}")
 
@@ -278,3 +296,4 @@ def run() -> None:
 
 if __name__ == "__main__":
     run()
+
