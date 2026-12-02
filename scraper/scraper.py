@@ -94,7 +94,7 @@ def analyze_job_with_gemini(raw_text: str, source_url: str, source_name: str) ->
     for attempt in range(3):
         try:
             response = ai_client.models.generate_content(
-                model="gemini-2.5-flash",
+                model="gemini-3.5-flash-lite",
                 contents=prompt,
                 config=types.GenerateContentConfig(
                     temperature=0.1,
