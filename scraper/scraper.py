@@ -30,7 +30,7 @@ WEBSITE_URLS = [
     ("Belize Bank", "https://belizebank.com" + "/careers/"),
     ("Heritage Bank Belize", "https://heritageibt.com" + "/careers/"),
     ("BWSL Belize", "http://www.bws.bz"),
-    ("Belize JobHub Main", "https://belizejobhub.com" + "/jobs"),
+    ("Belize JobHub Main", "https://belizejobhub.com"),
     ("Smart Belize JobHub", "https://belizejobhub.com" + "/company/smart-belize-186"),
     ("Transparent BPO Belize", "https://transparentbpo.com" + "/careers/belize/"),
     ("Get on Board LATAM Dev", "https://getonbrd.com" + "/jobs/programming"),
