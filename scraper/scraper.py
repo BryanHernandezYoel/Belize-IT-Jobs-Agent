@@ -86,7 +86,7 @@ def clean_soup_text(soup: BeautifulSoup, base_url: str) -> str:
 
 def crawl_website_with_subpages(name: str, start_url: str, headers: dict, existing_urls: set, max_subpages: int = 6) -> list:
     results = []
-        fetcher = cf_scraper
+    fetcher = cf_scraper
     try:
         res = fetcher.get(start_url, headers=headers, timeout=15)
         res.raise_for_status()
