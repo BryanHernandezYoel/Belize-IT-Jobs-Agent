@@ -44,6 +44,7 @@ RSS_FEEDS = [
     ("WorkingNomads Dev", "https://workingnomads.com" + "/jobs?category=development&format=rss"),
     ("RemoteOK Dev", "https://remoteok.com" + "/remote-dev-jobs.rss"),
     ("Digi Belize FB", "https://fetchrss.com" + "/feed/1xYhLjC3p1Sc1xYhR1G1c0Op.rss"),
+    ("Belize Career Google RSS", "https://google.com" + "/rss/search?q=site:belizecareer.com+IT+OR+developer+OR+support+OR+network+OR+technician&hl=en-US&gl=US&ceid=US:en"),
 ]
 
 JOB_LINK_RE = re.compile(r"(job|career|vacanc|position|opening|apply|it|tech|dev|support|network|admin|engineer|analyst)", re.I)
