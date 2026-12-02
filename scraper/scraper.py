@@ -33,8 +33,9 @@ WEBSITE_URLS = [
     ("Belize JobHub Main", "https://belizejobhub.com"),
     ("Smart Belize JobHub", "https://belizejobhub.com" + "/company/smart-belize-186"),
     ("Transparent BPO Belize", "https://transparentbpo.com" + "/careers/belize/"),
-    ("Get on Board LATAM Dev", "https://getonbrd.com" + "/jobs/programming"),
-    ("Get on Board LATAM SysAdmin", "https://getonbrd.com" + "/jobs/sysadmin-devops-qa"),
+    ("Get on Board LATAM Dev", "https://" + "www." + "getonbrd.com" + "/jobs/programming"),
+    ("Get on Board LATAM SysAdmin", "https://" + "www." + "getonbrd.com" + "/jobs/sysadmin-devops-qa"),
+
 ]
 
 
@@ -84,12 +85,23 @@ def clean_soup_text(soup: BeautifulSoup, base_url: str) -> str:
     return soup.get_text(separator=" ", strip=True)
 
 
+def fetch_with_fallback(url: str, headers: dict, timeout: int = 15):
+    try:
+        res = requests.get(url, headers=headers, timeout=timeout)
+        if res.status_code not in (403, 429, 503):
+            res.raise_for_status()
+            return res
+    except Exception:
+        pass
+    res = cf_scraper.get(url, headers=headers, timeout=timeout)
+    res.raise_for_status()
+    return res
+
+
 def crawl_website_with_subpages(name: str, start_url: str, headers: dict, existing_urls: set, max_subpages: int = 6) -> list:
     results = []
-    fetcher = cf_scraper
     try:
-        res = fetcher.get(start_url, headers=headers, timeout=15)
-        res.raise_for_status()
+        res = fetch_with_fallback(start_url, headers, timeout=15)
     except Exception as e:
         logging.error(f"Scrape error ({name}): {e}")
         return results
@@ -118,7 +130,7 @@ def crawl_website_with_subpages(name: str, start_url: str, headers: dict, existi
     for sub_url in sub_links[:max_subpages]:
         try:
             time.sleep(1.0)
-            s_res = fetcher.get(sub_url, headers=headers, timeout=12)
+            s_res = fetch_with_fallback(sub_url, headers, timeout=12)
             if s_res.ok and "text/html" in s_res.headers.get("Content-Type", ""):
                 s_soup = BeautifulSoup(s_res.text, "html.parser")
                 results.append((name, sub_url, clean_soup_text(s_soup, sub_url)))
@@ -127,6 +139,7 @@ def crawl_website_with_subpages(name: str, start_url: str, headers: dict, existi
 
     logging.info(f"Crawled {name}: main page + {min(len(sub_links), max_subpages)} subpage(s).")
     return results
+
     
 def extract_jobs_with_gemini(raw_text: str, source_url: str, source_name: str) -> list:
     now_bz = get_belize_today()
