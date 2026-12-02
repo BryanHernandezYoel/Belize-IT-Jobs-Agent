@@ -1,0 +1,6 @@
+{
+  "name": "BelizeIT Jobs",
+  "description": "Curated dark-mode IT and Computer Science job board for graduates in Belize with America/Belize auto-expiration and strict apply-link sanitization.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
