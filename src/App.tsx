@@ -1,12 +1,5 @@
 import {useMemo, useState} from 'react';
-import {
-  AlertCircle,
-  Clock,
-  Info,
-  Search,
-  ShieldCheck,
-  X,
-} from 'lucide-react';
+import {AlertCircle, Clock, Info, Search, X} from 'lucide-react';
 import {JobCard} from './components/JobCard';
 import {JobCardSkeleton} from './components/JobCardSkeleton';
 import {TopBar} from './components/TopBar';
@@ -73,7 +66,16 @@ export default function App() {
   };
 
   return (
-    <div id="top" className="min-h-screen bg-[#090D16] text-slate-100 flex flex-col">
+    <div
+      id="top"
+      className="relative min-h-screen overflow-x-clip bg-[#060911] text-slate-100 flex flex-col"
+    >
+      {/* Subtle Linear-inspired top atmospheric gradient glow */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[440px] bg-[radial-gradient(ellipse_75%_55%_at_50%_-10%,rgba(56,189,248,0.14),rgba(99,102,241,0.06)_50%,transparent_80%)]"
+      />
+
       <TopBar
         activeTab={activeTab}
         onSelectTab={setActiveTab}
@@ -81,19 +83,22 @@ export default function App() {
         isLoading={loading}
       />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
+      <main className="relative z-10 mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
         {/* Hero Overview */}
-        <section className="flex flex-col gap-6 border-b border-slate-800/80 pb-8 lg:flex-row lg:items-end lg:justify-between">
+        <section className="flex flex-col gap-5 border-b border-white/[0.07] pb-7 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl">
             <h1
-              className="font-display text-2xl font-bold tracking-tight text-slate-50 sm:text-3xl lg:text-4xl"
+              className="font-display text-2xl font-bold tracking-tight text-white sm:text-3xl lg:text-[2.25rem] lg:leading-[1.15]"
               style={{textWrap: 'balance'}}
             >
-              Computer Science &amp; IT Jobs for Belize Graduates
+              Computer Science &amp; IT Jobs for{' '}
+              <span className="bg-gradient-to-r from-sky-300 via-cyan-200 to-indigo-300 bg-clip-text text-transparent">
+                Belize Graduates
+              </span>
             </h1>
-            <p className="mt-3 text-sm sm:text-base leading-relaxed text-slate-400">
+            <p className="mt-2.5 text-sm sm:text-[15px] leading-relaxed text-slate-400">
               Active technical roles across Belize City, Belmopan, and CST-aligned remote
-              teams in Latin America and globally. Deadlines automatically expire at
+              teams in Latin America and globally. Deadlines expire automatically at
               midnight <span className="font-mono text-slate-300">America/Belize</span>.
             </p>
           </div>
@@ -106,7 +111,7 @@ export default function App() {
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400 tabular-nums">
-              <span>{counts.all} active roles</span>
+              <span className="text-slate-200 font-medium">{counts.all} active roles</span>
               <span aria-hidden="true">·</span>
               <span>{counts.belize} Belize</span>
               <span aria-hidden="true">·</span>
@@ -125,7 +130,7 @@ export default function App() {
         {error && (
           <div
             role="alert"
-            className="mt-6 flex flex-col gap-4 rounded-xl border border-red-500/30 bg-red-500/10 p-4 sm:flex-row sm:items-center sm:justify-between"
+            className="mt-6 flex flex-col gap-4 rounded-2xl border border-red-400/30 bg-red-500/10 p-4 backdrop-blur-md sm:flex-row sm:items-center sm:justify-between"
           >
             <div className="flex items-start gap-3">
               <AlertCircle
@@ -151,7 +156,7 @@ export default function App() {
 
         {/* Fallback Mode Informational Notice (only when env vars are missing) */}
         {!loading && !error && source === 'fallback' && !fallbackNoticeDismissed && (
-          <div className="mt-6 flex items-center justify-between gap-4 rounded-xl border border-slate-800 bg-[#111827] px-4 py-3 text-xs text-slate-300">
+          <div className="mt-6 flex items-center justify-between gap-4 rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-3 text-xs text-slate-300 backdrop-blur-md">
             <div className="flex items-center gap-2.5">
               <Info className="h-4 w-4 shrink-0 text-sky-400" aria-hidden="true" />
               <span>
@@ -167,39 +172,39 @@ export default function App() {
               type="button"
               onClick={() => setFallbackNoticeDismissed(true)}
               aria-label="Dismiss fallback notice"
-              className="rounded p-1 text-slate-400 transition-colors hover:bg-slate-800 hover:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 shrink-0"
+              className="rounded p-1 text-slate-400 transition-colors hover:bg-white/[0.08] hover:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 shrink-0"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
         )}
 
-        {/* Filter Tabs & Search Controls */}
+        {/* Filter Tabs & Instant Search Bar */}
         <section
           id="listings"
           aria-label="Job filters and search"
-          className="mt-8 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between"
+          className="mt-7 flex flex-col gap-3.5 lg:flex-row lg:items-center lg:justify-between"
         >
           <div
             role="tablist"
             aria-label="Filter jobs by location scope"
-            className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-slate-800/90 bg-[#111827] p-1"
+            className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-white/[0.08] bg-white/[0.03] p-1 backdrop-blur-md"
           >
             <button
               type="button"
               role="tab"
               aria-selected={activeTab === 'all'}
               onClick={() => setActiveTab('all')}
-              className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+              className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all duration-150 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                 activeTab === 'all'
-                  ? 'bg-sky-500 text-slate-950'
-                  : 'text-slate-300 hover:bg-slate-800/70 hover:text-slate-100'
+                  ? 'border border-white/[0.12] bg-gradient-to-b from-slate-700/80 to-slate-800/90 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_1px_3px_rgba(0,0,0,0.4)]'
+                  : 'border border-transparent text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
               }`}
             >
               <span>All Active Jobs</span>
               <span
                 className={`font-mono text-[11px] tabular-nums ${
-                  activeTab === 'all' ? 'text-slate-900' : 'text-slate-400'
+                  activeTab === 'all' ? 'text-sky-300' : 'text-slate-500'
                 }`}
               >
                 {counts.all}
@@ -211,16 +216,16 @@ export default function App() {
               role="tab"
               aria-selected={activeTab === 'belize'}
               onClick={() => setActiveTab('belize')}
-              className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+              className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all duration-150 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                 activeTab === 'belize'
-                  ? 'bg-sky-500 text-slate-950'
-                  : 'text-slate-300 hover:bg-slate-800/70 hover:text-slate-100'
+                  ? 'border border-white/[0.12] bg-gradient-to-b from-slate-700/80 to-slate-800/90 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_1px_3px_rgba(0,0,0,0.4)]'
+                  : 'border border-transparent text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
               }`}
             >
               <span>Belize (Local/Hybrid)</span>
               <span
                 className={`font-mono text-[11px] tabular-nums ${
-                  activeTab === 'belize' ? 'text-slate-900' : 'text-slate-400'
+                  activeTab === 'belize' ? 'text-sky-300' : 'text-slate-500'
                 }`}
               >
                 {counts.belize}
@@ -232,16 +237,16 @@ export default function App() {
               role="tab"
               aria-selected={activeTab === 'remote'}
               onClick={() => setActiveTab('remote')}
-              className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+              className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all duration-150 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                 activeTab === 'remote'
-                  ? 'bg-sky-500 text-slate-950'
-                  : 'text-slate-300 hover:bg-slate-800/70 hover:text-slate-100'
+                  ? 'border border-white/[0.12] bg-gradient-to-b from-slate-700/80 to-slate-800/90 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_1px_3px_rgba(0,0,0,0.4)]'
+                  : 'border border-transparent text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
               }`}
             >
               <span>Remote (LATAM/Global)</span>
               <span
                 className={`font-mono text-[11px] tabular-nums ${
-                  activeTab === 'remote' ? 'text-slate-900' : 'text-slate-400'
+                  activeTab === 'remote' ? 'text-sky-300' : 'text-slate-500'
                 }`}
               >
                 {counts.remote}
@@ -260,14 +265,14 @@ export default function App() {
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search role, company, or skill (Support, Network, Developer, Admin)..."
               aria-label="Search jobs by title, company, or summary"
-              className="w-full rounded-xl border border-slate-800/90 bg-[#111827] py-2.5 pl-10 pr-10 text-sm text-slate-100 placeholder:text-slate-500 transition-colors focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/30"
+              className="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] py-2.5 pl-10 pr-10 text-sm text-slate-100 placeholder:text-slate-500 backdrop-blur-md transition-all focus:border-sky-400/50 focus:bg-white/[0.05] focus:outline-none focus:ring-2 focus:ring-sky-400/20"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
                 aria-label="Clear search query"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 transition-colors hover:bg-slate-800 hover:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 transition-colors hover:bg-white/[0.08] hover:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -279,7 +284,8 @@ export default function App() {
         {!loading && !error && (
           <div className="mt-5 flex items-center justify-between text-xs text-slate-400 tabular-nums">
             <p>
-              Showing <span className="font-semibold text-slate-200">{filteredJobs.length}</span>{' '}
+              Showing{' '}
+              <span className="font-semibold text-slate-200">{filteredJobs.length}</span>{' '}
               {filteredJobs.length === 1 ? 'listing' : 'listings'}
               {searchQuery.trim() ? ` matching "${searchQuery.trim()}"` : ''}
             </p>
@@ -296,15 +302,15 @@ export default function App() {
         )}
 
         {/* Responsive Job Grid */}
-        <section aria-label="Active job listings" className="mt-6">
+        <section aria-label="Active job listings" className="mt-5 pb-8">
           {loading ? (
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
               {Array.from({length: 6}).map((_, index) => (
                 <JobCardSkeleton key={index} />
               ))}
             </div>
           ) : error ? null : filteredJobs.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-xl border border-slate-800/90 bg-[#111827] px-6 py-16 text-center">
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-white/[0.08] bg-white/[0.025] px-6 py-16 text-center backdrop-blur-md">
               <Search className="h-8 w-8 text-slate-500" aria-hidden="true" />
               <h2 className="mt-4 font-display text-lg font-semibold text-slate-100">
                 No matching active jobs found
@@ -319,7 +325,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={handleResetFilters}
-                    className="rounded-lg bg-sky-500 px-4 py-2 text-xs font-semibold text-slate-950 transition-colors hover:bg-sky-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                    className="rounded-lg bg-gradient-to-b from-sky-400 to-sky-500 px-4 py-2 text-xs font-semibold text-slate-950 transition-all hover:from-sky-300 hover:to-sky-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
                   >
                     Show All Active Jobs
                   </button>
@@ -327,77 +333,23 @@ export default function App() {
                 <button
                   type="button"
                   onClick={refetch}
-                  className="rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-semibold text-slate-200 transition-colors hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                  className="rounded-lg border border-white/[0.1] bg-white/[0.04] px-4 py-2 text-xs font-semibold text-slate-200 transition-colors hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
                 >
                   Refresh Listings
                 </button>
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
               {filteredJobs.map((job) => (
                 <JobCard key={job.id} job={job} belizeToday={belizeToday} />
               ))}
             </div>
           )}
         </section>
-
-        {/* Architecture & Security Safeguards Footer Section */}
-        <section
-          id="safeguards"
-          aria-label="Timezone and application security safeguards"
-          className="mt-16 border-t border-slate-800/80 pt-10"
-        >
-          <div className="flex items-center gap-2 text-sm font-semibold text-slate-200">
-            <ShieldCheck className="h-4 w-4 text-sky-400" aria-hidden="true" />
-            <h2 className="font-display">Board Safeguards &amp; Data Integrity</h2>
-          </div>
-
-          <div className="mt-6 grid grid-cols-1 gap-8 md:grid-cols-3">
-            <div>
-              <h3 className="text-sm font-semibold text-slate-100">
-                America/Belize (UTC-6) Expiration
-              </h3>
-              <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
-                Current calendar dates are computed strictly in{' '}
-                <code className="font-mono text-slate-300">America/Belize</code> so
-                roles closing today remain open through 23:59 CST instead of expiring
-                early at 18:00 local time due to UTC rollover.
-              </p>
-            </div>
-
-            <div>
-              <h3 className="text-sm font-semibold text-slate-100">
-                Strict Apply-Link Sanitization
-              </h3>
-              <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
-                Every external <code className="font-mono text-slate-300">apply_url</code>{' '}
-                is parsed and verified to begin with{' '}
-                <code className="font-mono text-slate-300">https://</code> or{' '}
-                <code className="font-mono text-slate-300">http://</code> before
-                rendering, blocking <code className="font-mono text-slate-300">javascript:</code>{' '}
-                or malformed URI injections and applying{' '}
-                <code className="font-mono text-slate-300">noopener noreferrer</code>.
-              </p>
-            </div>
-
-            <div>
-              <h3 className="text-sm font-semibold text-slate-100">
-                Read-Only Public Client
-              </h3>
-              <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
-                Data fetching is isolated inside{' '}
-                <code className="font-mono text-slate-300">useJobs.ts</code> using only
-                public anon credentials (<code className="font-mono text-slate-300">VITE_SUPABASE_URL</code>{' '}
-                &amp; <code className="font-mono text-slate-300">VITE_SUPABASE_ANON_KEY</code>),
-                with zero privileged keys or write mutations in browser code.
-              </p>
-            </div>
-          </div>
-        </section>
       </main>
 
-      <footer className="border-t border-slate-800/80 py-6">
+      <footer className="relative z-10 border-t border-white/[0.07] py-6">
         <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-2 px-4 text-xs text-slate-500 sm:flex-row sm:items-center sm:px-6 lg:px-8">
           <span>BelizeIT Jobs · Curated CS &amp; IT Career Board</span>
           <span className="font-mono tabular-nums">

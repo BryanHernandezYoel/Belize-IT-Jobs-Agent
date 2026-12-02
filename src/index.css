@@ -12,6 +12,7 @@
     font-family: var(--font-body);
     color-scheme: dark;
     scroll-behavior: smooth;
+    background-color: #060911;
   }
 
   h1, h2, h3, .font-display {
