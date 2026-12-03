@@ -1,6 +1,7 @@
 import os
 import re
 import time
+import math
 import html
 import json
 import logging
@@ -30,8 +31,6 @@ WEBSITE_URLS = [
     ("Belize Bank", "https://belizebank.com" + "/careers/"),
     ("Heritage Bank Belize", "https://heritageibt.com" + "/careers/"),
     ("BWSL Belize", "http://www.bws.bz"),
-    ("Belize JobHub Main", "https://belizejobhub.com"),
-    ("Smart Belize JobHub", "https://belizejobhub.com" + "/company/smart-belize-186"),
     ("Transparent BPO Belize", "https://transparentbpo.com" + "/careers/belize/"),
     ("Get on Board LATAM Dev", "https://" + "www." + "getonbrd.com" + "/jobs/programming"),
     ("Get on Board LATAM SysAdmin", "https://" + "www." + "getonbrd.com" + "/jobs/sysadmin-devops-qa"),
@@ -45,7 +44,6 @@ RSS_FEEDS = [
     ("WorkingNomads Dev", "https://workingnomads.com" + "/jobs?category=development&format=rss"),
     ("RemoteOK Dev", "https://remoteok.com" + "/remote-dev-jobs.rss"),
     ("Digi Belize FB", "https://fetchrss.com" + "/feed/1xYhLjC3p1Sc1xYhR1G1c0Op.rss"),
-    ("Belize Career Google RSS", "https://google.com" + "/rss/search?q=site:belizecareer.com+IT+OR+developer+OR+support+OR+network+OR+technician&hl=en-US&gl=US&ceid=US:en"),
 ]
 
 JOB_LINK_RE = re.compile(r"(job|career|vacanc|position|opening|apply|it|tech|dev|support|network|admin|engineer|analyst)", re.I)
@@ -75,14 +73,25 @@ def get_existing_urls() -> set:
         return set()
 
 
+DEADLINE_SNIPPET_RE = re.compile(
+    r"(apply\s*before|closing\s*date|application\s*deadline|deadline|closes\s*on|due\s*date)[^\n.]{0,60}",
+    re.I,
+)
+
+
 def clean_soup_text(soup: BeautifulSoup, base_url: str) -> str:
-    for tag in soup(["script", "style", "nav", "footer"]):
+    for tag in soup(["script", "style", "nav", "footer", "aside"]):
         tag.decompose()
-    for a in soup.find_all("a", href=True):
-        abs_href = urljoin(base_url, a["href"].strip())
-        if is_valid_http_url(abs_href):
-            a.replace_with(f"{a.get_text(strip=True)} ({abs_href})")
-    return soup.get_text(separator=" ", strip=True)
+    text = soup.get_text(separator=" ", strip=True)
+    text = re.sub(r"\s+", " ", text)
+    # Surface any explicit deadline phrase right at the top so it never gets truncated
+    matches = DEADLINE_SNIPPET_RE.findall(text)
+    full_matches = [m.group(0) for m in DEADLINE_SNIPPET_RE.finditer(text)]
+    if full_matches:
+        header_hint = "EXTRACTED DEADLINE TEXT: " + " | ".join(full_matches[:3]) + "\n"
+        return header_hint + text
+    return text
+
 
 
 def fetch_with_fallback(url: str, headers: dict, timeout: int = 15):
@@ -182,7 +191,7 @@ def extract_jobs_with_gemini(raw_text: str, source_url: str, source_name: str) -
         f"4. STRICT LOCATION ELIGIBILITY: Either (A) Physically located in BELIZE (is_remote=false, location='Belize' or Belize city/district), OR (B) 100% REMOTE (is_remote=true) explicitly open to Belize, Central America, LATAM, Caribbean, or Worldwide/Anywhere. STRICTLY REJECT local/onsite jobs in other countries and US-only/EU-only/HIPAA/BCBS remote jobs.\n"
         f"5. EXACT APPLY_URL: Use '{source_url}' as apply_url.\n"
         f"6. ACCURATE DEADLINE (YYYY-MM-DD): Look carefully for 'Apply before', 'Apply Before', 'Closing Date', or 'Deadline' (e.g., 'Dec 13th, 2026' -> '2026-12-13', 'Dec 27, 2026' -> '2026-12-27'). Only if NO deadline is stated anywhere in the text, take the posted/published date and add 21 days (or default to {(now_bz + timedelta(days=14)).strftime('%Y-%m-%d')}). Reject expired roles before {today_str}.\n"
-        f"Source: {source_name} ({source_url}) | Content: {raw_text[:8500]}"
+        f"Source: {source_name} ({source_url}) | Content: {raw_text[:14000]}"
     )
     schema = {
         "type": "OBJECT",
@@ -270,6 +279,60 @@ def send_email_alert(new_jobs: list) -> None:
     except Exception as e:
         logging.error(f"Resend email error: {e}")
 
+def crawl_belize_jobhub_all_pages(headers: dict, existing_urls: set) -> list:
+    base_search_url = "https://belizejobhub.com" + "/search-jobs"
+    results = []
+    it_job_links = []
+    seen_links = set()
+    page = 1
+    total_pages = 1
+
+    while page <= total_pages and page <= 15:
+        page_url = f"{base_search_url}?page={page}"
+        try:
+            res = fetch_with_fallback(page_url, headers, timeout=20)
+        except Exception as e:
+            logging.error(f"Belize JobHub pagination error (page {page}): {e}")
+            break
+
+        soup = BeautifulSoup(res.text, "html.parser")
+        page_text = soup.get_text(" ", strip=True)
+
+        # Parse "Showing Jobs : 73 - 96 Total 150" to compute total pages dynamically
+        m = re.search(r"Showing\s+Jobs\s*:\s*(\d+)\s*-\s*(\d+)\s+Total\s+(\d+)", page_text, re.I)
+        if m:
+            start_idx, end_idx, total_jobs = int(m.group(1)), int(m.group(2)), int(m.group(3))
+            per_page = max(1, end_idx - start_idx + 1)
+            total_pages = math.ceil(total_jobs / per_page)
+
+        for a in soup.find_all("a", href=True):
+            abs_url = urljoin(page_url, a["href"].strip()).split("#")[0]
+            if not re.search(r"belizejobhub\.com/job/[^/]+", abs_url, re.I):
+                continue
+            if abs_url in seen_links or abs_url in existing_urls:
+                continue
+            seen_links.add(abs_url)
+            link_label = f"{abs_url} {a.get_text(strip=True)}"
+            if IT_URL_PRIORITY_RE.search(link_label):
+                it_job_links.append(abs_url)
+
+        page += 1
+        time.sleep(0.6)
+
+    logging.info(f"Belize JobHub: scanned {page - 1}/{total_pages} pages, found {len(it_job_links)} IT job URL(s).")
+
+    for job_url in it_job_links:
+        try:
+            time.sleep(0.8)
+            j_res = fetch_with_fallback(job_url, headers, timeout=15)
+            if j_res.ok and "text/html" in j_res.headers.get("Content-Type", ""):
+                j_soup = BeautifulSoup(j_res.text, "html.parser")
+                results.append(("Belize JobHub", job_url, clean_soup_text(j_soup, job_url)))
+        except Exception as e:
+            logging.debug(f"Belize JobHub job skip ({job_url}): {e}")
+
+    return results
+
 
 def run() -> None:
     now_bz = get_belize_today()
@@ -303,6 +366,8 @@ def run() -> None:
     for name, url in WEBSITE_URLS:
         limit = 20 if "JobHub" in name else 8
         candidates.extend(crawl_website_with_subpages(name, url, headers, existing_urls, max_subpages=limit))
+
+    candidates.extend(crawl_belize_jobhub_all_pages(headers, existing_urls))
 
     seen_title_company = set()
     newly_inserted = []
