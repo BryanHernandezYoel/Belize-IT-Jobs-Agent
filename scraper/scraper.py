@@ -4,7 +4,6 @@ import time
 import html
 import json
 import logging
-from playwright.sync_api import sync_playwright
 from urllib.parse import urljoin, urlparse
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -142,7 +141,12 @@ def crawl_website_with_subpages(name: str, start_url: str, headers: dict, existi
     return results
 
     
+MODELS_PRIORITY = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash"]
+ACTIVE_MODEL_INDEX = 0
+
+
 def extract_jobs_with_gemini(raw_text: str, source_url: str, source_name: str) -> list:
+    global ACTIVE_MODEL_INDEX
     now_bz = get_belize_today()
     today_str = now_bz.strftime("%Y-%m-%d")
     prompt = (
@@ -177,8 +181,9 @@ def extract_jobs_with_gemini(raw_text: str, source_url: str, source_name: str) -
         },
         "required": ["jobs"],
     }
-    models_to_try = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash"]
-    for model_name in models_to_try:
+
+    while ACTIVE_MODEL_INDEX < len(MODELS_PRIORITY):
+        model_name = MODELS_PRIORITY[ACTIVE_MODEL_INDEX]
         for attempt in range(2):
             try:
                 res = ai_client.models.generate_content(
@@ -194,11 +199,13 @@ def extract_jobs_with_gemini(raw_text: str, source_url: str, source_name: str) -
             except Exception as e:
                 err_str = str(e)
                 if "429" in err_str or "RESOURCE_EXHAUSTED" in err_str:
-                    logging.warning(f"{model_name} rate-limited on {source_name}; waiting 12s and switching model...")
-                    time.sleep(12)
+                    logging.warning(f"{model_name} hit rate limit; permanently switching to next model for the rest of this run...")
+                    ACTIVE_MODEL_INDEX += 1
                     break
                 logging.warning(f"{model_name} retry ({attempt + 1}/2) on {source_name}: {e}")
-                time.sleep((attempt + 1) * 8)
+                time.sleep((attempt + 1) * 6)
+        else:
+            ACTIVE_MODEL_INDEX += 1
     return []
     
 
@@ -237,32 +244,6 @@ def send_email_alert(new_jobs: list) -> None:
     except Exception as e:
         logging.error(f"Resend email error: {e}")
 
-def fetch_belizecareer_browser() -> list:
-    target_url = "https://belizecareer.com" + "/featured_jobs/"
-    try:
-        with sync_playwright() as p:
-            browser = p.chromium.launch(headless=True)
-            context = browser.new_context(
-                user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
-            )
-            page = context.new_page()
-            page.goto(target_url, wait_until="domcontentloaded", timeout=30000)
-            page.wait_for_timeout(5000)  # Let Cloudflare JS check finish
-            html_content = page.content()
-            browser.close()
-
-        if "Just a moment..." in html_content or "Attention Required!" in html_content:
-            logging.warning("Belize Career blocked headless Chromium with interactive CAPTCHA.")
-            return []
-
-        soup = BeautifulSoup(html_content, "html.parser")
-        text = clean_soup_text(soup, target_url)
-        if len(text) > 200:
-            logging.info("Playwright successfully scraped Belize Career featured_jobs!")
-            return [("Belize Career", target_url, text)]
-    except Exception as e:
-        logging.error(f"Belize Career Playwright error: {e}")
-    return []
 
 def run() -> None:
     now_bz = get_belize_today()
@@ -292,8 +273,6 @@ def run() -> None:
 
     for name, url in WEBSITE_URLS:
         candidates.extend(crawl_website_with_subpages(name, url, headers, existing_urls, max_subpages=6))
-
-    candidates.extend(fetch_belizecareer_browser())
 
     seen_title_company = set()
     newly_inserted = []
