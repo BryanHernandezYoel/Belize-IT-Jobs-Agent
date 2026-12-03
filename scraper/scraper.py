@@ -98,17 +98,28 @@ def fetch_with_fallback(url: str, headers: dict, timeout: int = 15):
     return res
 
 
-def crawl_website_with_subpages(name: str, start_url: str, headers: dict, existing_urls: set, max_subpages: int = 10) -> list:
+IT_URL_PRIORITY_RE = re.compile(
+    r"(software|developer|engineer|support|sysadmin|network|cyber|data|cloud|devops|qa|tech|programmer|analyst|\bit\b)",
+    re.I,
+)
+BLOCKED_TITLE_RE = re.compile(
+    r"(creative developer|substation|control center|lineman|cashier|sales|marketing|graphic design|accountant|nurse)",
+    re.I,
+)
+
+
+def crawl_website_with_subpages(name: str, start_url: str, headers: dict, existing_urls: set, max_subpages: int = 20) -> list:
     results = []
     try:
-        res = fetch_with_fallback(start_url, headers, timeout=15)
+        res = fetch_with_fallback(start_url, headers, timeout=25)
     except Exception as e:
         logging.error(f"Scrape error ({name}): {e}")
         return results
 
     soup = BeautifulSoup(res.text, "html.parser")
     base_domain = urlparse(start_url).netloc
-    sub_links = []
+    priority_links = []
+    other_links = []
     seen = {start_url.rstrip("/")}
 
     for a in soup.find_all("a", href=True):
@@ -121,17 +132,20 @@ def crawl_website_with_subpages(name: str, start_url: str, headers: dict, existi
             continue
         if urlparse(abs_url).netloc != base_domain or SKIP_EXT_RE.search(abs_url):
             continue
-        # Prioritize direct individual job listing URLs (/job/, /jobs/, /vacancy/, /career/)
         if re.search(r"/(job|jobs|vacanc|career|opening|position)/[^/]+", abs_url, re.I):
             seen.add(norm)
-            sub_links.append(abs_url)
+            link_label = f"{abs_url} {a.get_text(strip=True)}"
+            if IT_URL_PRIORITY_RE.search(link_label):
+                priority_links.append(abs_url)
+            else:
+                other_links.append(abs_url)
 
-    # If individual job subpages exist, crawl ONLY those so apply_url points directly to the job page
+    sub_links = (priority_links + other_links)[:max_subpages]
     if sub_links:
-        for sub_url in sub_links[:max_subpages]:
+        for sub_url in sub_links:
             try:
                 time.sleep(0.8)
-                s_res = fetch_with_fallback(sub_url, headers, timeout=12)
+                s_res = fetch_with_fallback(sub_url, headers, timeout=18)
                 if s_res.ok and "text/html" in s_res.headers.get("Content-Type", ""):
                     s_soup = BeautifulSoup(s_res.text, "html.parser")
                     results.append((name, sub_url, clean_soup_text(s_soup, sub_url)))
@@ -142,6 +156,7 @@ def crawl_website_with_subpages(name: str, start_url: str, headers: dict, existi
 
     logging.info(f"Crawled {name}: {len(results)} page(s) queued.")
     return results
+
 
     
 MODELS_PRIORITY = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash"]
@@ -159,13 +174,14 @@ def extract_jobs_with_gemini(raw_text: str, source_url: str, source_name: str) -
     now_bz = get_belize_today()
     today_str = now_bz.strftime("%Y-%m-%d")
     prompt = (
-        f"Today in Belize (UTC-6) is {today_str}. Extract ONLY genuine technical IT vacancies for an IT/Computer Science professional.\n"
+        f"Today in Belize (UTC-6) is {today_str}. Extract ONLY genuine technical IT vacancies explicitly listed in the text.\n"
         f"STRICT RULES:\n"
-        f"1. TRUE TECHNICAL IT ROLE ONLY: Software Engineering, Web/Mobile Dev, IT Support/Helpdesk, Network/Systems Admin, Cloud, Database/Data Engineering, QA, DevOps, AI/ML, or Cybersecurity (all levels: intern, entry, junior, mid, senior). STRICTLY REJECT Marketing, Graphic Design, Content/Video/Radio Creation, Customer Service, Call Center Agents, Sales, HR, or Accounting roles even if the title says 'Creative Developer' or 'Specialist'.\n"
-        f"2. EXPERIENCE_LEVEL: 'Entry-Level' if 0-2 years experience, Intern, Junior, Associate, or entry-level IT support. 'Experienced' if 3+ years experience, Mid-level, Senior, Lead, Staff, or Principal.\n"
-        f"3. STRICT LOCATION ELIGIBILITY: Either (A) Physically located in BELIZE (is_remote=false, location='Belize' or Belize city/district), OR (B) 100% REMOTE (is_remote=true) explicitly open to Belize, Central America, LATAM, Caribbean, or Worldwide/Anywhere. STRICTLY REJECT local/onsite jobs in other countries (like Chile, Santiago, Mexico, US, UK) and reject US-only/EU-only/HIPAA/BCBS remote jobs.\n"
-        f"4. EXACT APPLY_URL: Use '{source_url}' as apply_url unless a specific direct job detail URL is present in the text.\n"
-        f"5. ACCURATE DEADLINE (YYYY-MM-DD): Look carefully for 'Apply Before', 'Closing Date', or 'Deadline' (e.g., 'Dec 27, 2026' -> '2026-12-27'). Only if NO deadline is stated, take the posted/published date and add 21 days (or default to {(now_bz + timedelta(days=14)).strftime('%Y-%m-%d')}). Reject expired roles before {today_str}.\n"
+        f"1. VERBATIM TITLE ONLY — NO HALLUCINATION: Extract ONLY jobs actually posted in the text using their exact title. NEVER invent, rename, or guess a job title.\n"
+        f"2. TRUE TECHNICAL IT ROLE ONLY: Software Engineering, Web/Mobile Dev, IT Support/Helpdesk, Network/Systems Admin, Cloud, Database/Data Engineering, QA, DevOps, AI/ML, or Cybersecurity (all levels: intern, entry, junior, mid, senior). STRICTLY REJECT Marketing, Graphic Design, Creative Developer (marketing/brand), Electrical/Power Grid/Substation Operators, Customer Service, Call Center, Sales, HR, or Accounting roles.\n"
+        f"3. EXPERIENCE_LEVEL: 'Entry-Level' if 0-2 years experience, Intern, Junior, Associate, or entry-level IT support. 'Experienced' if 3+ years experience, Mid-level, Senior, Lead, Staff, or Principal.\n"
+        f"4. STRICT LOCATION ELIGIBILITY: Either (A) Physically located in BELIZE (is_remote=false, location='Belize' or Belize city/district), OR (B) 100% REMOTE (is_remote=true) explicitly open to Belize, Central America, LATAM, Caribbean, or Worldwide/Anywhere. STRICTLY REJECT local/onsite jobs in other countries and US-only/EU-only/HIPAA/BCBS remote jobs.\n"
+        f"5. EXACT APPLY_URL: Use '{source_url}' as apply_url.\n"
+        f"6. ACCURATE DEADLINE (YYYY-MM-DD): Look carefully for 'Apply before', 'Apply Before', 'Closing Date', or 'Deadline' (e.g., 'Dec 13th, 2026' -> '2026-12-13', 'Dec 27, 2026' -> '2026-12-27'). Only if NO deadline is stated anywhere in the text, take the posted/published date and add 21 days (or default to {(now_bz + timedelta(days=14)).strftime('%Y-%m-%d')}). Reject expired roles before {today_str}.\n"
         f"Source: {source_name} ({source_url}) | Content: {raw_text[:8500]}"
     )
     schema = {
@@ -270,34 +286,45 @@ def run() -> None:
             for e in feed.entries[:10]:
                 link = getattr(e, "link", "").strip()
                 pub = getattr(e, "published", "") or getattr(e, "updated", "")
-                if is_valid_http_url(link) and link not in existing_urls:
-                    candidates.append(
-                        (
-                            name,
-                            link,
-                            f"Published: {pub}\nTitle: {getattr(e, 'title', '')}\nDetails: {getattr(e, 'summary', '')}",
-                        )
-                    )
+                if not is_valid_http_url(link) or link in existing_urls:
+                    continue
+                page_text = ""
+                try:
+                    p_res = fetch_with_fallback(link, headers, timeout=12)
+                    if p_res.ok:
+                        page_text = clean_soup_text(BeautifulSoup(p_res.text, "html.parser"), link)[:5500]
+                except Exception:
+                    pass
+                combined = f"Published: {pub}\nTitle: {getattr(e, 'title', '')}\nSummary: {getattr(e, 'summary', '')}\nFull Page: {page_text}"
+                candidates.append((name, link, combined))
         except Exception as e:
             logging.error(f"RSS error ({name}): {e}")
 
     for name, url in WEBSITE_URLS:
-        candidates.extend(crawl_website_with_subpages(name, url, headers, existing_urls, max_subpages=6))
+        limit = 20 if "JobHub" in name else 8
+        candidates.extend(crawl_website_with_subpages(name, url, headers, existing_urls, max_subpages=limit))
 
     seen_title_company = set()
     newly_inserted = []
     for name, link, raw_text in candidates:
         jobs = extract_jobs_with_gemini(raw_text, link, name)
-        time.sleep(4.5)
+        time.sleep(5.5)
         for job in jobs:
+            if BLOCKED_TITLE_RE.search(job["job_title"]):
+                logging.info(f"Blocked non-IT title: {job['job_title']}")
+                continue
             final_url = job.get("apply_url", "").strip()
             if not is_valid_http_url(final_url):
                 final_url = link
-            if final_url == link:
+            if final_url == link and link in {u for _, u in WEBSITE_URLS}:
                 slug = re.sub(r"[^a-z0-9]+", "-", job["job_title"].lower()).strip("-")
                 final_url = link.rstrip("/") + "#" + slug
             tc_key = (job["job_title"].strip().lower(), job["company"].strip().lower())
             if final_url in existing_urls or tc_key in seen_title_company:
+                continue
+            is_rem = bool(job["is_remote"])
+            loc_str = job["location"].strip()
+            if not is_rem and not (BELIZE_LOCAL_RE.search(loc_str) or BELIZE_LOCAL_RE.search(name)):
                 continue
             dl = job.get("deadline", "")
             try:
@@ -308,18 +335,11 @@ def run() -> None:
             exp_level = job.get("experience_level", "Entry-Level")
             if exp_level not in ("Entry-Level", "Experienced"):
                 exp_level = "Entry-Level"
-
-            is_rem = bool(job["is_remote"])
-            loc_str = job["location"].strip()
-            if not is_rem and not (BELIZE_LOCAL_RE.search(loc_str) or BELIZE_LOCAL_RE.search(name)):
-                logging.info(f"Skipped non-Belize local role: {job['job_title']} ({loc_str})")
-                continue
-     
             rec = {
                 "job_title": job["job_title"][:150],
                 "company": job["company"][:120],
                 "location": job["location"][:100],
-                "is_remote": bool(job["is_remote"]),
+                "is_remote": is_rem,
                 "experience_level": exp_level,
                 "deadline": dl,
                 "apply_url": final_url,
