@@ -176,7 +176,7 @@ def extract_jobs_with_gemini(raw_text: str, source_url: str, source_name: str) -
         },
         "required": ["jobs"],
     }
-    models_to_try = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite"]
+    models_to_try = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash"]
     for model_name in models_to_try:
         for attempt in range(2):
             try:
@@ -193,7 +193,8 @@ def extract_jobs_with_gemini(raw_text: str, source_url: str, source_name: str) -
             except Exception as e:
                 err_str = str(e)
                 if "429" in err_str or "RESOURCE_EXHAUSTED" in err_str:
-                    logging.warning(f"{model_name} quota exhausted on {source_name}; switching to fallback model...")
+                    logging.warning(f"{model_name} rate-limited on {source_name}; waiting 12s and switching model...")
+                    time.sleep(12)
                     break
                 logging.warning(f"{model_name} retry ({attempt + 1}/2) on {source_name}: {e}")
                 time.sleep((attempt + 1) * 8)
