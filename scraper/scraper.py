@@ -176,24 +176,29 @@ def extract_jobs_with_gemini(raw_text: str, source_url: str, source_name: str) -
         },
         "required": ["jobs"],
     }
-    for attempt in range(3):
-        try:
-            res = ai_client.models.generate_content(
-                model="gemini-3.5-flash-lite",
-                contents=prompt,
-                config=types.GenerateContentConfig(
-                    temperature=0.1,
-                    response_mime_type="application/json",
-                    response_schema=schema,
-                ),
-            )
-            return json.loads(res.text).get("jobs", [])
-        except Exception as e:
-            logging.warning(f"Gemini retry ({attempt + 1}/3) on {source_name}: {e}")
-            time.sleep((attempt + 1) * 10)
+    models_to_try = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite"]
+    for model_name in models_to_try:
+        for attempt in range(2):
+            try:
+                res = ai_client.models.generate_content(
+                    model=model_name,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(
+                        temperature=0.1,
+                        response_mime_type="application/json",
+                        response_schema=schema,
+                    ),
+                )
+                return json.loads(res.text).get("jobs", [])
+            except Exception as e:
+                err_str = str(e)
+                if "429" in err_str or "RESOURCE_EXHAUSTED" in err_str:
+                    logging.warning(f"{model_name} quota exhausted on {source_name}; switching to fallback model...")
+                    break
+                logging.warning(f"{model_name} retry ({attempt + 1}/2) on {source_name}: {e}")
+                time.sleep((attempt + 1) * 8)
     return []
-
-
+    
 
 def send_email_alert(new_jobs: list) -> None:
     if not new_jobs:
@@ -230,6 +235,28 @@ def send_email_alert(new_jobs: list) -> None:
     except Exception as e:
         logging.error(f"Resend email error: {e}")
 
+def fetch_belizecareer_sitemap() -> list:
+    sitemap_urls = [
+        "https://belizecareer.com" + "/wp-sitemap.xml",
+        "https://belizecareer.com" + "/sitemap_index.xml",
+        "https://belizecareer.com" + "/wp-sitemap-posts-job-1.xml",
+    ]
+    for sm_url in sitemap_urls:
+        try:
+            res = fetch_with_fallback(sm_url, {"User-Agent": "Mozilla/5.0"}, timeout=12)
+            locs = re.findall(r"<loc>(https://belizecareer\.com/[^<]+)</loc>", res.text)
+            sub_sitemaps = [u for u in locs if u.endswith(".xml") and "job" in u.lower()]
+            if sub_sitemaps:
+                res2 = fetch_with_fallback(sub_sitemaps[0], {"User-Agent": "Mozilla/5.0"}, timeout=12)
+                locs = re.findall(r"<loc>(https://belizecareer\.com/[^<]+)</loc>", res2.text)
+            job_urls = [u for u in locs if not u.endswith(".xml")][-20:]
+            if job_urls:
+                logging.info(f"Belize Career Sitemap found {len(job_urls)} URL(s).")
+                return [("Belize Career Sitemap", sm_url, "Latest Belize Career job URLs:\n" + "\n".join(job_urls))]
+        except Exception:
+            continue
+    return []
+
 def run() -> None:
     now_bz = get_belize_today()
     today_str = now_bz.strftime("%Y-%m-%d")
@@ -258,6 +285,8 @@ def run() -> None:
 
     for name, url in WEBSITE_URLS:
         candidates.extend(crawl_website_with_subpages(name, url, headers, existing_urls, max_subpages=6))
+
+    candidates.extend(fetch_belizecareer_sitemap())
 
     seen_title_company = set()
     newly_inserted = []
