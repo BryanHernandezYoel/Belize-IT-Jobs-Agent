@@ -4,6 +4,7 @@ import time
 import html
 import json
 import logging
+from playwright.sync_api import sync_playwright
 from urllib.parse import urljoin, urlparse
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -236,26 +237,31 @@ def send_email_alert(new_jobs: list) -> None:
     except Exception as e:
         logging.error(f"Resend email error: {e}")
 
-def fetch_belizecareer_sitemap() -> list:
-    sitemap_urls = [
-        "https://belizecareer.com" + "/wp-sitemap.xml",
-        "https://belizecareer.com" + "/sitemap_index.xml",
-        "https://belizecareer.com" + "/wp-sitemap-posts-job-1.xml",
-    ]
-    for sm_url in sitemap_urls:
-        try:
-            res = fetch_with_fallback(sm_url, {"User-Agent": "Mozilla/5.0"}, timeout=12)
-            locs = re.findall(r"<loc>(https://belizecareer\.com/[^<]+)</loc>", res.text)
-            sub_sitemaps = [u for u in locs if u.endswith(".xml") and "job" in u.lower()]
-            if sub_sitemaps:
-                res2 = fetch_with_fallback(sub_sitemaps[0], {"User-Agent": "Mozilla/5.0"}, timeout=12)
-                locs = re.findall(r"<loc>(https://belizecareer\.com/[^<]+)</loc>", res2.text)
-            job_urls = [u for u in locs if not u.endswith(".xml")][-20:]
-            if job_urls:
-                logging.info(f"Belize Career Sitemap found {len(job_urls)} URL(s).")
-                return [("Belize Career Sitemap", sm_url, "Latest Belize Career job URLs:\n" + "\n".join(job_urls))]
-        except Exception:
-            continue
+def fetch_belizecareer_browser() -> list:
+    target_url = "https://belizecareer.com" + "/featured_jobs/"
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            context = browser.new_context(
+                user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+            )
+            page = context.new_page()
+            page.goto(target_url, wait_until="domcontentloaded", timeout=30000)
+            page.wait_for_timeout(5000)  # Let Cloudflare JS check finish
+            html_content = page.content()
+            browser.close()
+
+        if "Just a moment..." in html_content or "Attention Required!" in html_content:
+            logging.warning("Belize Career blocked headless Chromium with interactive CAPTCHA.")
+            return []
+
+        soup = BeautifulSoup(html_content, "html.parser")
+        text = clean_soup_text(soup, target_url)
+        if len(text) > 200:
+            logging.info("Playwright successfully scraped Belize Career featured_jobs!")
+            return [("Belize Career", target_url, text)]
+    except Exception as e:
+        logging.error(f"Belize Career Playwright error: {e}")
     return []
 
 def run() -> None:
@@ -287,7 +293,7 @@ def run() -> None:
     for name, url in WEBSITE_URLS:
         candidates.extend(crawl_website_with_subpages(name, url, headers, existing_urls, max_subpages=6))
 
-    candidates.extend(fetch_belizecareer_sitemap())
+    candidates.extend(fetch_belizecareer_browser())
 
     seen_title_company = set()
     newly_inserted = []
